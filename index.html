@@ -480,7 +480,7 @@
                                     ${script.timeSensitive ? `<span class="text-xs font-semibold text-amber-400 bg-amber-950/60 border border-amber-800/60 px-2 py-0.5 rounded">⚡ Time Sensitive</span>` : ''}
                                 </div>
                                 <div class="flex gap-2">
-                                    <button onclick="copyScriptText('${safeId}')" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition">📋 Copy Text</button>
+                                    <button id="copy-btn-${safeId}" onclick="copyScriptText('${safeId}', this)" class="bg-gray-800 hover:bg-gray-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1">📋 Copy Text</button>
                                     <button onclick="enableInlineEdit('${safeId}')" class="bg-blue-900/60 hover:bg-blue-800 text-blue-200 border border-blue-700/50 px-3 py-1.5 rounded-lg text-xs font-semibold transition">✏️ Edit Script</button>
                                 </div>
                             </div>
@@ -725,11 +725,22 @@
             }
         }
 
-        function copyScriptText(id) {
+        function copyScriptText(id, btn) {
             const script = findScript(id);
             if (script) {
                 navigator.clipboard.writeText(script.body || '');
-                alert(`Copied "${sanitizeTitle(script.title)}" to clipboard!`);
+                const targetBtn = btn || document.getElementById(`copy-btn-${id}`);
+                if (targetBtn) {
+                    const originalHtml = targetBtn.innerHTML;
+                    const originalClasses = targetBtn.className;
+                    targetBtn.innerHTML = '✅ Copied!';
+                    targetBtn.classList.remove('bg-gray-800', 'hover:bg-gray-700');
+                    targetBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+                    setTimeout(() => {
+                        targetBtn.innerHTML = originalHtml;
+                        targetBtn.className = originalClasses;
+                    }, 1500);
+                }
             }
         }
 
