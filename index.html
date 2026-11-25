@@ -29,12 +29,16 @@
                 <h1 class="text-2xl font-bold text-white tracking-wide">VERMILLION SHORTS — MASTER TOPIC DASHBOARD</h1>
                 <span id="counterBadge" class="bg-blue-900/50 text-blue-400 border border-blue-700/50 text-xs px-2.5 py-0.5 rounded-full font-semibold">0 CLIPS</span>
             </div>
-            <p class="text-sm text-gray-400 mt-1">Topic overview, YouTube Shorts links, live view tracking, and Vercel KV cloud sync</p>
+            <p class="text-sm text-gray-400 mt-1">Topic overview, YouTube Shorts links, source references, and scriptwriter agent integration</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
             <button id="refreshAllBtn" onclick="refreshAllViews()" class="bg-purple-700 hover:bg-purple-600 text-white font-semibold text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-lg shadow-purple-900/30">
                 <span>🔄</span> Refresh All Views
+            </button>
+
+            <button onclick="openAgentModal()" class="bg-indigo-700 hover:bg-indigo-600 text-white font-semibold text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-lg shadow-indigo-900/30">
+                <span>🤖</span> Agent Import & Sources
             </button>
 
             <button onclick="openAddTopicModal()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold text-sm px-3.5 py-2 rounded-lg transition flex items-center gap-1.5 shadow-lg shadow-amber-900/30">
@@ -45,7 +49,7 @@
                 <span>➕</span> Add New Script
             </button>
 
-            <input type="text" id="searchInput" onkeyup="filterScripts()" placeholder="Search topics..." class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-4 py-2 text-white w-44 focus:outline-none focus:border-blue-500">
+            <input type="text" id="searchInput" onkeyup="filterScripts()" placeholder="Search topics, sources..." class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-4 py-2 text-white w-44 focus:outline-none focus:border-blue-500">
             
             <select id="categoryFilter" onchange="filterScripts()" class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
                 <option value="all">All Categories</option>
@@ -115,6 +119,52 @@
         <!-- Topic rows generated dynamically via JavaScript -->
     </main>
 
+    <!-- Modal: Agent Import & Sources -->
+    <div id="agentModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-gray-900 border border-gray-700 rounded-2xl max-w-2xl w-full p-6 flex flex-col gap-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-gray-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">🤖</span>
+                    <h2 class="text-lg font-bold text-white">Scriptwriter Agent Connection & Source Feeds</h2>
+                </div>
+                <button onclick="closeAgentModal()" class="text-gray-400 hover:text-white font-bold">✕ Close</button>
+            </div>
+
+            <!-- Quick Source Site Input -->
+            <div class="bg-gray-950/70 border border-gray-800 p-4 rounded-xl flex flex-col gap-2">
+                <label class="block text-xs font-semibold text-cyan-400 uppercase tracking-wider">🔗 Input Source Site / Article URL</label>
+                <p class="text-xs text-gray-400">Enter any news, article, or documentation URL to immediately generate a tracked topic seed for your scriptwriter agent:</p>
+                <div class="flex gap-2 mt-1">
+                    <input type="text" id="agentSourceUrl" placeholder="https://example.com/article..." class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    <button onclick="createTopicFromSourceUrl()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition shrink-0 flex items-center gap-1">
+                        <span>💡</span> Create Topic
+                    </button>
+                </div>
+            </div>
+
+            <!-- Direct Scriptwriter Agent Import -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <label class="block text-xs font-semibold text-indigo-400 uppercase tracking-wider">📥 Import Scripts from Agent</label>
+                    <button onclick="copyAgentPromptTemplate()" class="text-xs text-gray-400 hover:text-indigo-300 underline transition">📋 Copy Agent Prompt Template</button>
+                </div>
+                <p class="text-xs text-gray-400">Paste the JSON array or text output from your Scriptwriter Agent to immediately import scripts into the dashboard:</p>
+                <textarea id="agentImportText" class="w-full h-36 bg-gray-950 border border-gray-800 rounded-xl p-3 text-white font-mono text-xs leading-relaxed focus:outline-none focus:border-indigo-500" placeholder='Paste script JSON or text, e.g.:&#10;[&#10;  {&#10;    "title": "Title",&#10;    "body": "Spoken Thai text (~140 words)...",&#10;    "cat": "SFN",&#10;    "sourceUrl": "https://..."&#10;  }&#10;]'></textarea>
+                <div id="importFeedback" class="text-xs hidden"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-gray-400 pt-2 border-t border-gray-800">
+                <span>API Endpoint: <code class="text-purple-300 bg-purple-950/60 px-1.5 py-0.5 rounded font-mono">POST /api/import-script</code></span>
+                <div class="flex gap-2">
+                    <button onclick="closeAgentModal()" class="bg-gray-800 hover:bg-gray-700 text-white px-4 py-2 rounded-lg font-medium transition">Close</button>
+                    <button onclick="importScriptsFromAgent()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-5 py-2 rounded-lg font-semibold transition flex items-center gap-1.5">
+                        <span>✨</span> Import to Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Add New Full Script -->
     <div id="addModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl max-w-2xl w-full p-6 flex flex-col gap-4 shadow-2xl">
@@ -144,9 +194,15 @@
                 <input type="text" id="newClipTitle" placeholder="e.g. หัวข้อใหม่สั้นๆ" class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-blue-500">
             </div>
 
-            <div>
-                <label class="block text-xs text-gray-400 mb-1">YouTube Short Link (Optional)</label>
-                <input type="text" id="newClipYtUrl" placeholder="https://youtube.com/shorts/..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-blue-500">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Site (Optional)</label>
+                    <input type="text" id="newClipSource" placeholder="https://example.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">YouTube Short Link (Optional)</label>
+                    <input type="text" id="newClipYtUrl" placeholder="https://youtube.com/shorts/..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-purple-500">
+                </div>
             </div>
 
             <div>
@@ -191,6 +247,11 @@
             <div>
                 <label class="block text-xs text-gray-400 mb-1">Topic Title</label>
                 <input type="text" id="newTopicTitle" placeholder="e.g. ประสบการณ์การทำเกมช่วงขาดทุน" class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-amber-500">
+            </div>
+
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Source / Reference Site (Optional)</label>
+                <input type="text" id="newTopicSource" placeholder="https://example.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
             </div>
 
             <div>
@@ -441,6 +502,12 @@
                                 </select>
                             </div>
 
+                            ${script.sourceUrl ? `
+                                <a href="${escapeHtml(script.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-cyan-400 hover:text-cyan-300 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded font-mono shrink-0 flex items-center gap-1 transition" title="Open Source Website: ${escapeHtml(script.sourceUrl)}" onclick="event.stopPropagation()">
+                                    <span>🌐 Source</span>
+                                </a>
+                            ` : ''}
+
                             ${script.timeSensitive ? `<span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 flex items-center gap-1">⚡ Time Sensitive</span>` : ''}
                             <h3 id="display-title-${safeId}" class="text-sm font-bold text-white truncate hover:text-blue-400 transition">${displayTitle}</h3>
                         </div>
@@ -464,9 +531,16 @@
                         <div id="view-mode-${safeId}" class="flex flex-col gap-3">
                             <p id="body-text-${safeId}" class="text-sm text-gray-200 leading-relaxed font-sans whitespace-pre-line">${escapedBody}</p>
                             
+                            ${script.sourceUrl ? `
+                                <div class="flex items-center justify-between text-xs text-cyan-300 bg-cyan-950/40 border border-cyan-800/50 p-2.5 rounded-lg">
+                                    <span class="truncate">🌐 Source Site: <a href="${escapeHtml(script.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-cyan-200">${escapeHtml(script.sourceUrl)}</a></span>
+                                    <button onclick="navigator.clipboard.writeText('${escapeHtml(script.sourceUrl)}'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy Link', 1500);" class="text-[10px] bg-cyan-900/60 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/50 px-2 py-0.5 rounded transition shrink-0 ml-2">Copy Link</button>
+                                </div>
+                            ` : ''}
+
                             ${script.ytUrl ? `
                                 <div class="flex items-center justify-between text-xs text-purple-300 bg-purple-950/40 border border-purple-800/50 p-2.5 rounded-lg">
-                                    <span class="truncate">🔗 <a href="${escapeHtml(script.ytUrl)}" target="_blank" class="underline hover:text-purple-200">${escapeHtml(script.ytUrl)}</a></span>
+                                    <span class="truncate">🔗 YouTube: <a href="${escapeHtml(script.ytUrl)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-purple-200">${escapeHtml(script.ytUrl)}</a></span>
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs font-mono font-semibold text-purple-200">Views: ${script.views !== undefined ? script.views.toLocaleString() : 0}</span>
                                         <button onclick="refreshSingleVideoViews('${safeId}')" class="text-[10px] bg-purple-900/60 hover:bg-purple-800 text-purple-200 border border-purple-700/50 px-2 py-0.5 rounded transition" title="Fetch live view count from YouTube">🔄 Fetch Views</button>
@@ -505,18 +579,21 @@
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
+                                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Site</label>
+                                    <input type="text" id="edit-source-input-${safeId}" value="${escapeHtml(script.sourceUrl || '')}" placeholder="https://example.com/article..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                                </div>
+                                <div>
                                     <label class="block text-xs text-gray-400 mb-1">YouTube Short Link</label>
                                     <input type="text" id="edit-yt-input-${safeId}" value="${escapeHtml(script.ytUrl || '')}" placeholder="https://youtube.com/shorts/..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-purple-500">
                                 </div>
-                                <div class="flex flex-col justify-end">
-                                    <label class="block text-xs text-gray-400 mb-1">Urgency</label>
-                                    <label class="flex items-center gap-2.5 bg-gray-900 border border-gray-700 rounded-lg p-2.5 cursor-pointer hover:border-amber-500 transition select-none">
-                                        <input type="checkbox" id="edit-time-sensitive-${safeId}" ${script.timeSensitive ? 'checked' : ''} class="w-4 h-4 rounded bg-gray-950 border-gray-700 text-amber-500 focus:ring-amber-500 focus:ring-offset-gray-900 cursor-pointer">
-                                        <span class="text-sm font-semibold text-amber-400 flex items-center gap-1.5">
-                                            <span>⚡</span> Time Sensitive
-                                        </span>
-                                    </label>
-                                </div>
+                            </div>
+                            <div class="flex items-center justify-between pt-1">
+                                <label class="flex items-center gap-2.5 bg-gray-900 border border-gray-700 rounded-lg p-2.5 cursor-pointer hover:border-amber-500 transition select-none">
+                                    <input type="checkbox" id="edit-time-sensitive-${safeId}" ${script.timeSensitive ? 'checked' : ''} class="w-4 h-4 rounded bg-gray-950 border-gray-700 text-amber-500 focus:ring-amber-500 focus:ring-offset-gray-900 cursor-pointer">
+                                    <span class="text-sm font-semibold text-amber-400 flex items-center gap-1.5">
+                                        <span>⚡</span> Time Sensitive
+                                    </span>
+                                </label>
                             </div>
                             <div>
                                 <label class="block text-xs text-gray-400 mb-1">Script Body (Spoken Thai)</label>
@@ -685,12 +762,14 @@
             if (script) {
                 const titleInput = document.getElementById(`edit-title-input-${id}`);
                 const ytInput = document.getElementById(`edit-yt-input-${id}`);
+                const sourceInput = document.getElementById(`edit-source-input-${id}`);
                 const bodyInput = document.getElementById(`edit-body-input-${id}`);
                 const catInput = document.getElementById(`edit-cat-input-${id}`);
                 const timeSensInput = document.getElementById(`edit-time-sensitive-${id}`);
 
                 if (titleInput) script.title = titleInput.value.trim();
                 if (ytInput) script.ytUrl = ytInput.value.trim();
+                if (sourceInput) script.sourceUrl = sourceInput.value.trim();
                 if (bodyInput) script.body = bodyInput.value;
 
                 if (catInput) {
@@ -748,6 +827,7 @@
             const nextId = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
             document.getElementById('newClipNumber').value = nextId;
             document.getElementById('newClipTitle').value = '';
+            document.getElementById('newClipSource').value = '';
             document.getElementById('newClipYtUrl').value = '';
             document.getElementById('newClipBody').value = '';
             updateAddWordCount();
@@ -772,6 +852,7 @@
             const clipNum = parseInt(document.getElementById('newClipNumber').value, 10) || (scripts.length + 1);
             const [catCode, catLabel] = document.getElementById('newClipCategory').value.split('|');
             const title = document.getElementById('newClipTitle').value.trim();
+            const sourceUrl = document.getElementById('newClipSource').value.trim();
             const ytUrl = document.getElementById('newClipYtUrl').value.trim();
             const body = document.getElementById('newClipBody').value.trim();
 
@@ -785,6 +866,7 @@
                 cat: catCode,
                 catName: catLabel,
                 title: title,
+                sourceUrl: sourceUrl,
                 ytUrl: ytUrl,
                 views: 0,
                 body: body,
@@ -804,6 +886,7 @@
             const nextTopicNum = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
             document.getElementById('newTopicId').value = nextTopicNum;
             document.getElementById('newTopicTitle').value = '';
+            document.getElementById('newTopicSource').value = '';
             document.getElementById('newTopicAngle').value = '';
 
             document.getElementById('addTopicModal').classList.remove('hidden');
@@ -819,6 +902,7 @@
             const topicId = parseInt(document.getElementById('newTopicId').value, 10) || (scripts.length + 1);
             const [catCode, catLabel] = document.getElementById('newTopicCategory').value.split('|');
             const title = document.getElementById('newTopicTitle').value.trim();
+            const sourceUrl = document.getElementById('newTopicSource').value.trim();
             const angle = document.getElementById('newTopicAngle').value.trim();
 
             if (!title || !angle) {
@@ -833,6 +917,7 @@
                 cat: catCode,
                 catName: catLabel,
                 title: title,
+                sourceUrl: sourceUrl,
                 body: formattedSeedBody,
                 isSeed: true,
                 timeSensitive: false,
@@ -845,6 +930,146 @@
             renderScripts();
             saveToKV();
             closeAddTopicModal();
+        }
+
+        // --- Scriptwriter Agent Modal Functions ---
+        function openAgentModal() {
+            document.getElementById('agentSourceUrl').value = '';
+            document.getElementById('agentImportText').value = '';
+            const feedback = document.getElementById('importFeedback');
+            if (feedback) feedback.className = 'text-xs hidden';
+
+            document.getElementById('agentModal').classList.remove('hidden');
+            document.getElementById('agentModal').classList.add('flex');
+        }
+
+        function closeAgentModal() {
+            document.getElementById('agentModal').classList.remove('flex');
+            document.getElementById('agentModal').classList.add('hidden');
+        }
+
+        function createTopicFromSourceUrl() {
+            const urlInput = document.getElementById('agentSourceUrl');
+            const url = urlInput.value.trim();
+            if (!url) {
+                alert('Please enter a source URL.');
+                return;
+            }
+
+            let domain = 'Source Site';
+            try {
+                domain = new URL(url).hostname.replace(/^www\./, '');
+            } catch (e) {}
+
+            const nextId = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
+            const newScript = {
+                id: nextId,
+                cat: 'SFN',
+                catName: 'Short Form News',
+                title: `[Topic from ${domain}]`,
+                body: `• Source URL: ${url}\n\n[Topic seed imported from source site — ready for script expansion]`,
+                sourceUrl: url,
+                isSeed: true,
+                timeSensitive: true,
+                status: 'working_on',
+                completed: false
+            };
+
+            scripts.push(newScript);
+            renderScripts();
+            saveToKV();
+
+            urlInput.value = '';
+            closeAgentModal();
+            alert(`Created topic seed #${nextId} from ${domain}!`);
+        }
+
+        function importScriptsFromAgent() {
+            const raw = document.getElementById('agentImportText').value.trim();
+            const feedback = document.getElementById('importFeedback');
+            if (!raw) {
+                alert('Please paste script JSON or text to import.');
+                return;
+            }
+
+            try {
+                let parsed;
+                try {
+                    parsed = JSON.parse(raw);
+                } catch (e) {
+                    const lines = raw.split('\n').filter(Boolean);
+                    if (lines.length > 0) {
+                        parsed = [{
+                            title: lines[0].replace(/^(?:#|\*\*|Title:)\s*/i, '').trim(),
+                            body: lines.slice(1).join('\n').trim(),
+                            cat: 'SFN',
+                            catName: 'Short Form News'
+                        }];
+                    } else {
+                        throw new Error('Could not parse text format.');
+                    }
+                }
+
+                const items = Array.isArray(parsed) ? parsed : [parsed];
+                let nextId = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
+                let count = 0;
+
+                for (const item of items) {
+                    if (!item.title && !item.body) continue;
+                    const catCode = item.cat || 'SFN';
+                    const catName = item.catName || getCategoryDisplayName(catCode);
+
+                    const newScript = {
+                        id: item.id ? (parseInt(item.id, 10) || nextId) : nextId,
+                        cat: catCode,
+                        catName: catName,
+                        title: (item.title || 'Untitled Topic').trim(),
+                        body: (item.body || '').trim(),
+                        sourceUrl: (item.sourceUrl || item.source || '').trim(),
+                        ytUrl: (item.ytUrl || '').trim(),
+                        views: parseInt(item.views, 10) || 0,
+                        timeSensitive: Boolean(item.timeSensitive),
+                        status: item.status || (item.ytUrl ? 'uploaded' : 'working_on'),
+                        completed: Boolean(item.completed || item.ytUrl),
+                        isSeed: Boolean(item.isSeed)
+                    };
+
+                    scripts.push(newScript);
+                    nextId++;
+                    count++;
+                }
+
+                renderScripts();
+                saveToKV();
+
+                feedback.className = "text-xs text-emerald-400 block";
+                feedback.textContent = `✅ Successfully imported ${count} script(s) to the dashboard!`;
+                document.getElementById('agentImportText').value = '';
+                setTimeout(() => {
+                    closeAgentModal();
+                    feedback.className = "text-xs hidden";
+                }, 1200);
+            } catch (err) {
+                feedback.className = "text-xs text-rose-400 block";
+                feedback.textContent = `❌ Import error: ${err.message}. Please check JSON format.`;
+            }
+        }
+
+        function copyAgentPromptTemplate() {
+            const template = `Write a Vermillion Shorts spoken Thai script (target ~140 words, ~45s) based on the following topic or source.
+Output ONLY valid JSON in this exact structure:
+[
+  {
+    "title": "Thai topic title",
+    "cat": "SFN",
+    "catName": "Short Form News",
+    "sourceUrl": "https://source-website.com/article",
+    "timeSensitive": true,
+    "body": "Spoken Thai script here..."
+  }
+]`;
+            navigator.clipboard.writeText(template);
+            alert('Prompt template copied to clipboard! Paste it to your scriptwriter agent.');
         }
 
         function filterScripts() {
@@ -865,6 +1090,7 @@
                 const matchesSearch = !searchVal || 
                                       displayTitle.toLowerCase().includes(searchVal) || 
                                       (script.body && script.body.toLowerCase().includes(searchVal)) ||
+                                      (script.sourceUrl && script.sourceUrl.toLowerCase().includes(searchVal)) ||
                                       String(script.id).includes(searchVal);
                 const matchesCategory = (catVal === 'all') || (script.cat === catVal) || (script.catName === catVal);
                 const matchesStatus = (statusVal === 'all') || (currentStatus === statusVal);
