@@ -42,13 +42,22 @@ export default async function handler(req, res) {
       const catCode = item.cat || 'SFN';
       const catName = item.catName || CATEGORY_MAP[catCode] || 'Short Form News';
 
+      let sourceUrl = '';
+      if (Array.isArray(item.sources)) {
+        sourceUrl = item.sources.map(u => String(u).trim()).filter(Boolean).join('\n');
+      } else if (Array.isArray(item.sourceUrl)) {
+        sourceUrl = item.sourceUrl.map(u => String(u).trim()).filter(Boolean).join('\n');
+      } else {
+        sourceUrl = String(item.sourceUrl || item.source || '').trim();
+      }
+
       const newScript = {
         id: item.id ? (parseInt(item.id, 10) || maxId) : maxId,
         cat: catCode,
         catName: catName,
         title: (item.title || 'Untitled Topic').trim(),
         body: (item.body || '').trim(),
-        sourceUrl: (item.sourceUrl || item.source || '').trim(),
+        sourceUrl: sourceUrl,
         ytUrl: (item.ytUrl || '').trim(),
         views: parseInt(item.views, 10) || 0,
         timeSensitive: Boolean(item.timeSensitive),

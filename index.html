@@ -132,11 +132,11 @@
 
             <!-- Quick Source Site Input -->
             <div class="bg-gray-950/70 border border-gray-800 p-4 rounded-xl flex flex-col gap-2">
-                <label class="block text-xs font-semibold text-cyan-400 uppercase tracking-wider">🔗 Input Source Site / Article URL</label>
-                <p class="text-xs text-gray-400">Enter any news, article, or documentation URL to immediately generate a tracked topic seed for your scriptwriter agent:</p>
+                <label class="block text-xs font-semibold text-cyan-400 uppercase tracking-wider">🔗 Input Source Site / Article URL(s) (1 per line)</label>
+                <p class="text-xs text-gray-400">Enter news, article, or documentation URLs (1 per line) to immediately generate a tracked topic seed for your scriptwriter agent:</p>
                 <div class="flex gap-2 mt-1">
-                    <input type="text" id="agentSourceUrl" placeholder="https://example.com/article..." class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-500">
-                    <button onclick="createTopicFromSourceUrl()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition shrink-0 flex items-center gap-1">
+                    <textarea id="agentSourceUrl" rows="2" placeholder="https://source1.com/article...&#10;https://source2.com/article..." class="flex-1 bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-cyan-500 resize-y"></textarea>
+                    <button onclick="createTopicFromSourceUrl()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-semibold text-xs px-4 py-2 rounded-lg transition shrink-0 flex items-center gap-1 self-start">
                         <span>💡</span> Create Topic
                     </button>
                 </div>
@@ -196,8 +196,8 @@
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Site (Optional)</label>
-                    <input type="text" id="newClipSource" placeholder="https://example.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Sites (1 per line)</label>
+                    <textarea id="newClipSource" rows="2" placeholder="https://source1.com/article...&#10;https://source2.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500 resize-y"></textarea>
                 </div>
                 <div>
                     <label class="block text-xs text-gray-400 mb-1">YouTube Short Link (Optional)</label>
@@ -250,8 +250,8 @@
             </div>
 
             <div>
-                <label class="block text-xs text-gray-400 mb-1">Source / Reference Site (Optional)</label>
-                <input type="text" id="newTopicSource" placeholder="https://example.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                <label class="block text-xs text-gray-400 mb-1">Source / Reference Sites (1 per line)</label>
+                <textarea id="newTopicSource" rows="2" placeholder="https://source1.com/article...&#10;https://source2.com/article..." class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500 resize-y"></textarea>
             </div>
 
             <div>
@@ -316,6 +316,17 @@
                 'LFK': 'Long Form Knowledge'
             };
             return catMap[cat] || cat || 'Short Form News';
+        }
+
+        function parseSourceUrls(script) {
+            if (!script) return [];
+            if (Array.isArray(script.sources)) return script.sources.map(u => String(u).trim()).filter(Boolean);
+            const raw = script.sourceUrl || script.source || '';
+            if (Array.isArray(raw)) return raw.map(u => String(u).trim()).filter(Boolean);
+            return String(raw)
+                .split(/[\r\n,;|]+/)
+                .map(u => u.trim())
+                .filter(u => /^https?:\/\//i.test(u));
         }
 
         function findScript(id) {
@@ -502,11 +513,11 @@
                                 </select>
                             </div>
 
-                            ${script.sourceUrl ? `
-                                <a href="${escapeHtml(script.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="text-xs text-cyan-400 hover:text-cyan-300 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded font-mono shrink-0 flex items-center gap-1 transition" title="Open Source Website: ${escapeHtml(script.sourceUrl)}" onclick="event.stopPropagation()">
-                                    <span>🌐 Source</span>
+                            ${parseSourceUrls(script).map((url, idx, arr) => `
+                                <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-xs text-cyan-400 hover:text-cyan-300 bg-cyan-950/60 border border-cyan-800/60 px-2 py-0.5 rounded font-mono shrink-0 flex items-center gap-1 transition" title="Open Source ${idx + 1}: ${escapeHtml(url)}" onclick="event.stopPropagation()">
+                                    <span>🌐 Source${arr.length > 1 ? ' ' + (idx + 1) : ''}</span>
                                 </a>
-                            ` : ''}
+                            `).join('')}
 
                             ${script.timeSensitive ? `<span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0 flex items-center gap-1">⚡ Time Sensitive</span>` : ''}
                             <h3 id="display-title-${safeId}" class="text-sm font-bold text-white truncate hover:text-blue-400 transition">${displayTitle}</h3>
@@ -531,12 +542,12 @@
                         <div id="view-mode-${safeId}" class="flex flex-col gap-3">
                             <p id="body-text-${safeId}" class="text-sm text-gray-200 leading-relaxed font-sans whitespace-pre-line">${escapedBody}</p>
                             
-                            ${script.sourceUrl ? `
+                            ${parseSourceUrls(script).map((url, idx, arr) => `
                                 <div class="flex items-center justify-between text-xs text-cyan-300 bg-cyan-950/40 border border-cyan-800/50 p-2.5 rounded-lg">
-                                    <span class="truncate">🌐 Source Site: <a href="${escapeHtml(script.sourceUrl)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-cyan-200">${escapeHtml(script.sourceUrl)}</a></span>
-                                    <button onclick="navigator.clipboard.writeText('${escapeHtml(script.sourceUrl)}'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy Link', 1500);" class="text-[10px] bg-cyan-900/60 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/50 px-2 py-0.5 rounded transition shrink-0 ml-2">Copy Link</button>
+                                    <span class="truncate">🌐 Source ${arr.length > 1 ? '#' + (idx + 1) : 'Site'}: <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="underline hover:text-cyan-200">${escapeHtml(url)}</a></span>
+                                    <button onclick="navigator.clipboard.writeText('${escapeHtml(url)}'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy Link', 1500);" class="text-[10px] bg-cyan-900/60 hover:bg-cyan-800 text-cyan-200 border border-cyan-700/50 px-2 py-0.5 rounded transition shrink-0 ml-2">Copy Link</button>
                                 </div>
-                            ` : ''}
+                            `).join('')}
 
                             ${script.ytUrl ? `
                                 <div class="flex items-center justify-between text-xs text-purple-300 bg-purple-950/40 border border-purple-800/50 p-2.5 rounded-lg">
@@ -579,8 +590,8 @@
                             </div>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div>
-                                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Site</label>
-                                    <input type="text" id="edit-source-input-${safeId}" value="${escapeHtml(script.sourceUrl || '')}" placeholder="https://example.com/article..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500">
+                                    <label class="block text-xs text-gray-400 mb-1">Source / Reference Sites (1 per line)</label>
+                                    <textarea id="edit-source-input-${safeId}" rows="2" placeholder="https://source1.com/article...&#10;https://source2.com/article..." class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-cyan-500 resize-y">${escapeHtml(script.sourceUrl || '')}</textarea>
                                 </div>
                                 <div>
                                     <label class="block text-xs text-gray-400 mb-1">YouTube Short Link</label>
@@ -950,16 +961,24 @@
 
         function createTopicFromSourceUrl() {
             const urlInput = document.getElementById('agentSourceUrl');
-            const url = urlInput.value.trim();
-            if (!url) {
-                alert('Please enter a source URL.');
+            const raw = urlInput.value.trim();
+            if (!raw) {
+                alert('Please enter at least one source URL.');
                 return;
             }
 
+            const urls = raw.split(/[\r\n,;|]+/).map(u => u.trim()).filter(u => /^https?:\/\//i.test(u));
+            const primaryUrl = urls.length > 0 ? urls[0] : raw;
+
             let domain = 'Source Site';
             try {
-                domain = new URL(url).hostname.replace(/^www\./, '');
+                domain = new URL(primaryUrl).hostname.replace(/^www\./, '');
             } catch (e) {}
+
+            const savedSourceUrl = urls.length > 0 ? urls.join('\n') : raw;
+            const seedSourcesBody = urls.length > 0 
+                ? urls.map((u, i) => `• Source ${urls.length > 1 ? (i + 1) : 'URL'}: ${u}`).join('\n') 
+                : `• Source URL: ${raw}`;
 
             const nextId = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
             const newScript = {
@@ -967,8 +986,8 @@
                 cat: 'SFN',
                 catName: 'Short Form News',
                 title: `[Topic from ${domain}]`,
-                body: `• Source URL: ${url}\n\n[Topic seed imported from source site — ready for script expansion]`,
-                sourceUrl: url,
+                body: `${seedSourcesBody}\n\n[Topic seed imported from source site — ready for script expansion]`,
+                sourceUrl: savedSourceUrl,
                 isSeed: true,
                 timeSensitive: true,
                 status: 'working_on',
@@ -1019,13 +1038,22 @@
                     const catCode = item.cat || 'SFN';
                     const catName = item.catName || getCategoryDisplayName(catCode);
 
+                    let sourceUrl = '';
+                    if (Array.isArray(item.sources)) {
+                        sourceUrl = item.sources.map(u => String(u).trim()).filter(Boolean).join('\n');
+                    } else if (Array.isArray(item.sourceUrl)) {
+                        sourceUrl = item.sourceUrl.map(u => String(u).trim()).filter(Boolean).join('\n');
+                    } else {
+                        sourceUrl = String(item.sourceUrl || item.source || '').trim();
+                    }
+
                     const newScript = {
                         id: item.id ? (parseInt(item.id, 10) || nextId) : nextId,
                         cat: catCode,
                         catName: catName,
                         title: (item.title || 'Untitled Topic').trim(),
                         body: (item.body || '').trim(),
-                        sourceUrl: (item.sourceUrl || item.source || '').trim(),
+                        sourceUrl: sourceUrl,
                         ytUrl: (item.ytUrl || '').trim(),
                         views: parseInt(item.views, 10) || 0,
                         timeSensitive: Boolean(item.timeSensitive),
@@ -1063,7 +1091,7 @@ Output ONLY valid JSON in this exact structure:
     "title": "Thai topic title",
     "cat": "SFN",
     "catName": "Short Form News",
-    "sourceUrl": "https://source-website.com/article",
+    "sourceUrl": "https://source1.com/article...\\nhttps://source2.com/article...",
     "timeSensitive": true,
     "body": "Spoken Thai script here..."
   }

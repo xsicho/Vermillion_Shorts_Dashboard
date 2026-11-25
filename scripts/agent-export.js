@@ -56,12 +56,15 @@ async function run() {
     const parsed = JSON.parse(args.json);
     incoming = Array.isArray(parsed) ? parsed : [parsed];
   } else if (args.title || args.body) {
+    let sourceVal = args.source || args.sourceUrl || '';
+    if (Array.isArray(sourceVal)) sourceVal = sourceVal.join('\n');
+
     incoming = [{
       title: args.title || 'Untitled Topic',
       body: args.body || '',
       cat: args.cat || 'SFN',
       catName: args.catName || CATEGORY_MAP[args.cat] || 'Short Form News',
-      sourceUrl: args.source || args.sourceUrl || '',
+      sourceUrl: sourceVal,
       ytUrl: args.yt || args.ytUrl || '',
       timeSensitive: Boolean(args.timeSensitive),
       isSeed: Boolean(args.seed || args.isSeed)
@@ -105,13 +108,22 @@ Usage:
       const catCode = item.cat || 'SFN';
       const catName = item.catName || CATEGORY_MAP[catCode] || 'Short Form News';
 
+      let sourceUrl = '';
+      if (Array.isArray(item.sources)) {
+        sourceUrl = item.sources.map(u => String(u).trim()).filter(Boolean).join('\n');
+      } else if (Array.isArray(item.sourceUrl)) {
+        sourceUrl = item.sourceUrl.map(u => String(u).trim()).filter(Boolean).join('\n');
+      } else {
+        sourceUrl = String(item.sourceUrl || item.source || '').trim();
+      }
+
       const script = {
         id: maxId,
         cat: catCode,
         catName: catName,
         title: (item.title || 'Untitled Topic').trim(),
         body: (item.body || '').trim(),
-        sourceUrl: (item.sourceUrl || item.source || '').trim(),
+        sourceUrl: sourceUrl,
         ytUrl: (item.ytUrl || '').trim(),
         views: parseInt(item.views, 10) || 0,
         timeSensitive: Boolean(item.timeSensitive),
