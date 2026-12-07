@@ -5,7 +5,7 @@
  * Allows the Scriptwriter Agent to export generated scripts directly into the dashboard.
  *
  * Usage:
- *   node scripts/agent-export.js --title "Title" --body "Script body" --source "https://..." --cat SFN
+ *   node scripts/agent-export.js --title "Title" --body "Script body" --source "https://..." --cat INDUSTRY
  *   node scripts/agent-export.js --file ./new_scripts.json
  *   node scripts/agent-export.js --json '[{"title":"...","body":"..."}]'
  */
@@ -15,11 +15,26 @@ import fs from 'fs';
 import path from 'path';
 
 const CATEGORY_MAP = {
-  'SFN': 'Short Form News',
-  'SFK': 'Short Form Knowledge',
-  'LFS': 'Long Form Series',
-  'LFK': 'Long Form Knowledge'
+  'INDUSTRY': 'Game Industry',
+  'STEAM': 'Steam',
+  'DRAMA': 'Drama',
+  'ANIME': 'Anime',
+  'CULTURE': 'Gamer Culture'
 };
+
+function normalizeCategory(cat, catName) {
+  const upperCat = String(cat || '').trim().toUpperCase();
+  if (CATEGORY_MAP[upperCat]) {
+    return { cat: upperCat, catName: CATEGORY_MAP[upperCat] };
+  }
+  const lowerRaw = String(cat || catName || '').trim().toLowerCase();
+  for (const [code, label] of Object.entries(CATEGORY_MAP)) {
+    if (lowerRaw === label.toLowerCase()) {
+      return { cat: code, catName: label };
+    }
+  }
+  return { cat: 'INDUSTRY', catName: 'Game Industry' };
+}
 
 function parseArgs(args) {
   const params = {};
@@ -59,11 +74,12 @@ async function run() {
     let sourceVal = args.source || args.sourceUrl || '';
     if (Array.isArray(sourceVal)) sourceVal = sourceVal.join('\n');
 
+    const normalizedCat = normalizeCategory(args.cat, args.catName);
     incoming = [{
       title: args.title || 'Untitled Topic',
       body: args.body || '',
-      cat: args.cat || 'SFN',
-      catName: args.catName || CATEGORY_MAP[args.cat] || 'Short Form News',
+      cat: normalizedCat.cat,
+      catName: normalizedCat.catName,
       sourceUrl: sourceVal,
       ytUrl: args.yt || args.ytUrl || '',
       timeSensitive: Boolean(args.timeSensitive),
@@ -74,7 +90,7 @@ async function run() {
 Vermillion Shorts Agent Export Bridge
 ------------------------------------
 Usage:
-  node scripts/agent-export.js --title "Topic Title" --body "Thai script" [--source "https://..."] [--cat SFN] [--timeSensitive]
+  node scripts/agent-export.js --title "Topic Title" --body "Thai script" [--source "https://..."] [--cat INDUSTRY|STEAM|DRAMA|ANIME|CULTURE] [--timeSensitive]
   node scripts/agent-export.js --file ./scripts.json
   node scripts/agent-export.js --json '{"title":"Topic","body":"Text"}'
 `);
@@ -105,8 +121,7 @@ Usage:
     for (const item of incoming) {
       if (!item.title && !item.body) continue;
       maxId++;
-      const catCode = item.cat || 'SFN';
-      const catName = item.catName || CATEGORY_MAP[catCode] || 'Short Form News';
+      const { cat: catCode, catName } = normalizeCategory(item.cat, item.catName);
 
       let sourceUrl = '';
       if (Array.isArray(item.sources)) {

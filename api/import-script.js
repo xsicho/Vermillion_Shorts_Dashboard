@@ -1,11 +1,26 @@
 import { createClient } from 'redis';
 
 const CATEGORY_MAP = {
-  'SFN': 'Short Form News',
-  'SFK': 'Short Form Knowledge',
-  'LFS': 'Long Form Series',
-  'LFK': 'Long Form Knowledge'
+  'INDUSTRY': 'Game Industry',
+  'STEAM': 'Steam',
+  'DRAMA': 'Drama',
+  'ANIME': 'Anime',
+  'CULTURE': 'Gamer Culture'
 };
+
+function normalizeCategory(cat, catName) {
+  const upperCat = String(cat || '').trim().toUpperCase();
+  if (CATEGORY_MAP[upperCat]) {
+    return { cat: upperCat, catName: CATEGORY_MAP[upperCat] };
+  }
+  const lowerRaw = String(cat || catName || '').trim().toLowerCase();
+  for (const [code, label] of Object.entries(CATEGORY_MAP)) {
+    if (lowerRaw === label.toLowerCase()) {
+      return { cat: code, catName: label };
+    }
+  }
+  return { cat: 'INDUSTRY', catName: 'Game Industry' };
+}
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -39,8 +54,7 @@ export default async function handler(req, res) {
       if (!item.title && !item.body) continue;
 
       maxId += 1;
-      const catCode = item.cat || 'SFN';
-      const catName = item.catName || CATEGORY_MAP[catCode] || 'Short Form News';
+      const { cat: catCode, catName } = normalizeCategory(item.cat, item.catName);
 
       let sourceUrl = '';
       if (Array.isArray(item.sources)) {

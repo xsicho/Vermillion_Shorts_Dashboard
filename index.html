@@ -15,10 +15,11 @@
         .card-available { border-color: #0284c7 !important; }
         .card-dragging { opacity: 0.4; border: 2px dashed #3b82f6 !important; }
         .drag-over { border-top: 3px solid #3b82f6 !important; }
-        .tag-sfn { background: #1e3a8a; color: #93c5fd; }
-        .tag-sfk { background: #065f46; color: #6ee7b7; }
-        .tag-lfs { background: #581c87; color: #d8b4fe; }
-        .tag-lfk { background: #78350f; color: #fcd34d; }
+        .tag-industry { background: #1e3a8a; color: #93c5fd; }
+        .tag-steam { background: #164e63; color: #67e8f9; }
+        .tag-drama { background: #7f1d1d; color: #fca5a5; }
+        .tag-anime { background: #701a75; color: #f0abfc; }
+        .tag-culture { background: #065f46; color: #6ee7b7; }
     </style>
 </head>
 <body class="p-6 max-w-[1400px] mx-auto">
@@ -53,10 +54,11 @@
             
             <select id="categoryFilter" onchange="filterScripts()" class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
                 <option value="all">All Categories</option>
-                <option value="SFN">Short Form News</option>
-                <option value="SFK">Short Form Knowledge</option>
-                <option value="LFS">Long Form Series</option>
-                <option value="LFK">Long Form Knowledge</option>
+                <option value="INDUSTRY">Game Industry</option>
+                <option value="STEAM">Steam</option>
+                <option value="DRAMA">Drama</option>
+                <option value="ANIME">Anime</option>
+                <option value="CULTURE">Gamer Culture</option>
             </select>
 
             <select id="statusFilter" onchange="filterScripts()" class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
@@ -149,7 +151,7 @@
                     <button onclick="copyAgentPromptTemplate()" class="text-xs text-gray-400 hover:text-indigo-300 underline transition">📋 Copy Agent Prompt Template</button>
                 </div>
                 <p class="text-xs text-gray-400">Paste the JSON array or text output from your Scriptwriter Agent to immediately import scripts into the dashboard:</p>
-                <textarea id="agentImportText" class="w-full h-36 bg-gray-950 border border-gray-800 rounded-xl p-3 text-white font-mono text-xs leading-relaxed focus:outline-none focus:border-indigo-500" placeholder='Paste script JSON or text, e.g.:&#10;[&#10;  {&#10;    "title": "Title",&#10;    "body": "Spoken Thai text (~140 words)...",&#10;    "cat": "SFN",&#10;    "sourceUrl": "https://..."&#10;  }&#10;]'></textarea>
+                <textarea id="agentImportText" class="w-full h-36 bg-gray-950 border border-gray-800 rounded-xl p-3 text-white font-mono text-xs leading-relaxed focus:outline-none focus:border-indigo-500" placeholder='Paste script JSON or text, e.g.:&#10;[&#10;  {&#10;    "title": "Title",&#10;    "body": "Spoken Thai text (~140 words)...",&#10;    "cat": "INDUSTRY",&#10;    "sourceUrl": "https://..."&#10;  }&#10;]'></textarea>
                 <div id="importFeedback" class="text-xs hidden"></div>
             </div>
 
@@ -181,10 +183,11 @@
                 <div>
                     <label class="block text-xs text-gray-400 mb-1">Category</label>
                     <select id="newClipCategory" class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-blue-500">
-                        <option value="SFN|Short Form News">Short Form News</option>
-                        <option value="SFK|Short Form Knowledge">Short Form Knowledge</option>
-                        <option value="LFS|Long Form Series">Long Form Series</option>
-                        <option value="LFK|Long Form Knowledge">Long Form Knowledge</option>
+                        <option value="INDUSTRY|Game Industry">Game Industry</option>
+                        <option value="STEAM|Steam">Steam</option>
+                        <option value="DRAMA|Drama">Drama</option>
+                        <option value="ANIME|Anime">Anime</option>
+                        <option value="CULTURE|Gamer Culture">Gamer Culture</option>
                     </select>
                 </div>
             </div>
@@ -236,10 +239,11 @@
                 <div>
                     <label class="block text-xs text-gray-400 mb-1">Category</label>
                     <select id="newTopicCategory" class="w-full bg-gray-950 border border-gray-800 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-amber-500">
-                        <option value="SFN|Short Form News">Short Form News</option>
-                        <option value="SFK|Short Form Knowledge">Short Form Knowledge</option>
-                        <option value="LFS|Long Form Series">Long Form Series</option>
-                        <option value="LFK|Long Form Knowledge">Long Form Knowledge</option>
+                        <option value="INDUSTRY|Game Industry">Game Industry</option>
+                        <option value="STEAM|Steam">Steam</option>
+                        <option value="DRAMA|Drama">Drama</option>
+                        <option value="ANIME|Anime">Anime</option>
+                        <option value="CULTURE|Gamer Culture">Gamer Culture</option>
                     </select>
                 </div>
             </div>
@@ -296,26 +300,44 @@
             return match ? match[1] : null;
         }
 
+        const PLAYLIST_CATEGORIES = {
+            'INDUSTRY': 'Game Industry',
+            'STEAM': 'Steam',
+            'DRAMA': 'Drama',
+            'ANIME': 'Anime',
+            'CULTURE': 'Gamer Culture'
+        };
+
+        function normalizeCategory(cat, catName) {
+            const rawCat = String(cat || '').trim();
+            const upperCat = rawCat.toUpperCase();
+            if (PLAYLIST_CATEGORIES[upperCat]) {
+                return { cat: upperCat, catName: PLAYLIST_CATEGORIES[upperCat] };
+            }
+            const lowerRaw = String(cat || catName || '').trim().toLowerCase();
+            for (const [code, label] of Object.entries(PLAYLIST_CATEGORIES)) {
+                if (lowerRaw === label.toLowerCase()) {
+                    return { cat: code, catName: label };
+                }
+            }
+            return { cat: 'INDUSTRY', catName: 'Game Industry' };
+        }
+
         function getCategoryTagClass(cat) {
-            if (!cat) return 'tag-sfn';
+            if (!cat) return 'tag-industry';
             const c = String(cat).toLowerCase();
-            if (c === 'sfn' || c.includes('news')) return 'tag-sfn';
-            if (c === 'sfk' || (c.includes('short') && c.includes('know'))) return 'tag-sfk';
-            if (c === 'lfs' || c.includes('series')) return 'tag-lfs';
-            if (c === 'lfk' || (c.includes('long') && c.includes('know'))) return 'tag-lfk';
-            return 'tag-sfn';
+            if (c === 'industry' || c.includes('industry')) return 'tag-industry';
+            if (c === 'steam' || c.includes('steam')) return 'tag-steam';
+            if (c === 'drama' || c.includes('drama')) return 'tag-drama';
+            if (c === 'anime' || c.includes('anime')) return 'tag-anime';
+            if (c === 'culture' || c.includes('culture')) return 'tag-culture';
+            return 'tag-industry';
         }
 
         function getCategoryDisplayName(script) {
             if (script && script.catName) return script.catName;
             const cat = script ? (typeof script === 'string' ? script : script.cat) : '';
-            const catMap = {
-                'SFN': 'Short Form News',
-                'SFK': 'Short Form Knowledge',
-                'LFS': 'Long Form Series',
-                'LFK': 'Long Form Knowledge'
-            };
-            return catMap[cat] || cat || 'Short Form News';
+            return PLAYLIST_CATEGORIES[String(cat).toUpperCase()] || cat || 'Game Industry';
         }
 
         function parseSourceUrls(script) {
@@ -350,10 +372,11 @@
                             }
                         }
 
-                        // Re-categorize all legacy/existing content to Short Form News if not already a new category
-                        if (!['SFN', 'SFK', 'LFS', 'LFK', 'Short Form News', 'Short Form Knowledge', 'Long Form Series', 'Long Form Knowledge'].includes(script.cat)) {
-                            script.cat = 'SFN';
-                            script.catName = 'Short Form News';
+                        // Re-categorize legacy/existing content to playlist categories (defaulting to Game Industry)
+                        const normalized = normalizeCategory(script.cat, script.catName);
+                        if (script.cat !== normalized.cat || script.catName !== normalized.catName) {
+                            script.cat = normalized.cat;
+                            script.catName = normalized.catName;
                             needsSave = true;
                         }
                         // Migrate legacy 'pending' status to 'working_on'
@@ -452,7 +475,7 @@
 
                 const card = document.createElement('div');
                 card.className = cardClass;
-                card.setAttribute('data-category', script.cat || 'SFN');
+                card.setAttribute('data-category', script.cat || 'INDUSTRY');
                 card.setAttribute('data-id', safeId);
                 card.draggable = true;
 
@@ -506,10 +529,11 @@
                             <!-- One-Click Quick Category Switcher on Header -->
                             <div class="shrink-0" onclick="event.stopPropagation()">
                                 <select onchange="changeCategory('${safeId}', this.value)" class="text-xs font-semibold px-2 py-1 rounded ${catTagClass} border border-transparent hover:border-gray-600 bg-opacity-90 focus:outline-none focus:ring-1 focus:ring-blue-400 cursor-pointer transition">
-                                    <option value="SFN|Short Form News" ${(script.cat === 'SFN' || script.catName === 'Short Form News') ? 'selected' : ''}>Short Form News</option>
-                                    <option value="SFK|Short Form Knowledge" ${(script.cat === 'SFK' || script.catName === 'Short Form Knowledge') ? 'selected' : ''}>Short Form Knowledge</option>
-                                    <option value="LFS|Long Form Series" ${(script.cat === 'LFS' || script.catName === 'Long Form Series') ? 'selected' : ''}>Long Form Series</option>
-                                    <option value="LFK|Long Form Knowledge" ${(script.cat === 'LFK' || script.catName === 'Long Form Knowledge') ? 'selected' : ''}>Long Form Knowledge</option>
+                                    <option value="INDUSTRY|Game Industry" ${(script.cat === 'INDUSTRY' || script.catName === 'Game Industry') ? 'selected' : ''}>Game Industry</option>
+                                    <option value="STEAM|Steam" ${(script.cat === 'STEAM' || script.catName === 'Steam') ? 'selected' : ''}>Steam</option>
+                                    <option value="DRAMA|Drama" ${(script.cat === 'DRAMA' || script.catName === 'Drama') ? 'selected' : ''}>Drama</option>
+                                    <option value="ANIME|Anime" ${(script.cat === 'ANIME' || script.catName === 'Anime') ? 'selected' : ''}>Anime</option>
+                                    <option value="CULTURE|Gamer Culture" ${(script.cat === 'CULTURE' || script.catName === 'Gamer Culture') ? 'selected' : ''}>Gamer Culture</option>
                                 </select>
                             </div>
 
@@ -581,10 +605,11 @@
                                 <div>
                                     <label class="block text-xs text-gray-400 mb-1">Category</label>
                                     <select id="edit-cat-input-${safeId}" class="w-full bg-gray-900 border border-gray-700 rounded-lg p-2.5 text-white text-sm focus:outline-none focus:border-blue-500">
-                                        <option value="SFN|Short Form News" ${(script.cat === 'SFN' || script.catName === 'Short Form News') ? 'selected' : ''}>Short Form News</option>
-                                        <option value="SFK|Short Form Knowledge" ${(script.cat === 'SFK' || script.catName === 'Short Form Knowledge') ? 'selected' : ''}>Short Form Knowledge</option>
-                                        <option value="LFS|Long Form Series" ${(script.cat === 'LFS' || script.catName === 'Long Form Series') ? 'selected' : ''}>Long Form Series</option>
-                                        <option value="LFK|Long Form Knowledge" ${(script.cat === 'LFK' || script.catName === 'Long Form Knowledge') ? 'selected' : ''}>Long Form Knowledge</option>
+                                        <option value="INDUSTRY|Game Industry" ${(script.cat === 'INDUSTRY' || script.catName === 'Game Industry') ? 'selected' : ''}>Game Industry</option>
+                                        <option value="STEAM|Steam" ${(script.cat === 'STEAM' || script.catName === 'Steam') ? 'selected' : ''}>Steam</option>
+                                        <option value="DRAMA|Drama" ${(script.cat === 'DRAMA' || script.catName === 'Drama') ? 'selected' : ''}>Drama</option>
+                                        <option value="ANIME|Anime" ${(script.cat === 'ANIME' || script.catName === 'Anime') ? 'selected' : ''}>Anime</option>
+                                        <option value="CULTURE|Gamer Culture" ${(script.cat === 'CULTURE' || script.catName === 'Gamer Culture') ? 'selected' : ''}>Gamer Culture</option>
                                     </select>
                                 </div>
                             </div>
@@ -983,8 +1008,8 @@
             const nextId = scripts.length > 0 ? Math.max(...scripts.map(s => parseInt(s.id, 10) || 0)) + 1 : 1;
             const newScript = {
                 id: nextId,
-                cat: 'SFN',
-                catName: 'Short Form News',
+                cat: 'INDUSTRY',
+                catName: 'Game Industry',
                 title: `[Topic from ${domain}]`,
                 body: `${seedSourcesBody}\n\n[Topic seed imported from source site — ready for script expansion]`,
                 sourceUrl: savedSourceUrl,
@@ -1021,8 +1046,8 @@
                         parsed = [{
                             title: lines[0].replace(/^(?:#|\*\*|Title:)\s*/i, '').trim(),
                             body: lines.slice(1).join('\n').trim(),
-                            cat: 'SFN',
-                            catName: 'Short Form News'
+                            cat: 'INDUSTRY',
+                            catName: 'Game Industry'
                         }];
                     } else {
                         throw new Error('Could not parse text format.');
@@ -1035,8 +1060,9 @@
 
                 for (const item of items) {
                     if (!item.title && !item.body) continue;
-                    const catCode = item.cat || 'SFN';
-                    const catName = item.catName || getCategoryDisplayName(catCode);
+                    const normalizedCat = normalizeCategory(item.cat, item.catName);
+                    const catCode = normalizedCat.cat;
+                    const catName = normalizedCat.catName;
 
                     let sourceUrl = '';
                     if (Array.isArray(item.sources)) {
@@ -1085,12 +1111,13 @@
 
         function copyAgentPromptTemplate() {
             const template = `Write a Vermillion Shorts spoken Thai script (target ~140 words, ~45s) based on the following topic or source.
+Valid categories: "INDUSTRY" (Game Industry), "STEAM" (Steam), "DRAMA" (Drama), "ANIME" (Anime), "CULTURE" (Gamer Culture).
 Output ONLY valid JSON in this exact structure:
 [
   {
     "title": "Thai topic title",
-    "cat": "SFN",
-    "catName": "Short Form News",
+    "cat": "INDUSTRY",
+    "catName": "Game Industry",
     "sourceUrl": "https://source1.com/article...\\nhttps://source2.com/article...",
     "timeSensitive": true,
     "body": "Spoken Thai script here..."
