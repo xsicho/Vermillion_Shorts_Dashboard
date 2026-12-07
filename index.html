@@ -477,16 +477,22 @@
                 card.className = cardClass;
                 card.setAttribute('data-category', script.cat || 'INDUSTRY');
                 card.setAttribute('data-id', safeId);
-                card.draggable = true;
+                card.draggable = false;
 
-                // Attach HTML5 Drag-and-Drop Event Handlers
+                // Attach HTML5 Drag-and-Drop Event Handlers (activated only via .drag-handle)
                 card.addEventListener('dragstart', (e) => {
+                    if (!card.draggable) {
+                        e.preventDefault();
+                        return;
+                    }
                     draggedIndex = index;
                     card.classList.add('card-dragging');
                     e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', safeId);
                 });
 
                 card.addEventListener('dragover', (e) => {
+                    if (draggedIndex === null) return;
                     e.preventDefault();
                     e.dataTransfer.dropEffect = 'move';
                     card.classList.add('drag-over');
@@ -497,9 +503,10 @@
                 });
 
                 card.addEventListener('drop', (e) => {
+                    if (draggedIndex === null) return;
                     e.preventDefault();
                     card.classList.remove('drag-over');
-                    if (draggedIndex === null || draggedIndex === index) return;
+                    if (draggedIndex === index) return;
 
                     // Reorder in array
                     const movedItem = scripts.splice(draggedIndex, 1)[0];
@@ -513,6 +520,7 @@
                 });
 
                 card.addEventListener('dragend', () => {
+                    card.draggable = false;
                     card.classList.remove('card-dragging');
                     document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
                     draggedIndex = null;
@@ -522,7 +530,7 @@
                     <!-- Accordion Bar Header -->
                     <div id="accordion-bar-${safeId}" class="accordion-bar px-5 py-3.5 flex items-center justify-between cursor-pointer select-none hover:bg-gray-800/50">
                         <div class="flex items-center gap-4 flex-1 min-w-0 mr-4">
-                            <span class="cursor-grab text-gray-600 hover:text-gray-300 transition text-sm font-bold" title="Drag to reorder" onclick="event.stopPropagation()">⣿</span>
+                            <span class="drag-handle cursor-grab active:cursor-grabbing text-gray-600 hover:text-gray-300 transition text-sm font-bold px-1" title="Drag to reorder" onclick="event.stopPropagation()">⣿</span>
                             <span id="chevron-${safeId}" class="text-gray-500 font-bold text-xs transition-transform duration-200">►</span>
                             <span class="text-xs font-mono font-bold text-gray-500 w-8">#${safeId}</span>
                             
@@ -642,6 +650,22 @@
                         </div>
                     </div>
                 `;
+
+                // Only enable card dragging while hovering/grabbing the drag handle so text selection works normally
+                const dragHandle = card.querySelector('.drag-handle');
+                if (dragHandle) {
+                    dragHandle.addEventListener('mouseenter', () => {
+                        card.draggable = true;
+                    });
+                    dragHandle.addEventListener('mousedown', () => {
+                        card.draggable = true;
+                    });
+                    dragHandle.addEventListener('mouseleave', () => {
+                        if (draggedIndex === null) {
+                            card.draggable = false;
+                        }
+                    });
+                }
 
                 // Attach robust accordion click listener directly to the header element
                 const bar = card.querySelector('.accordion-bar');
