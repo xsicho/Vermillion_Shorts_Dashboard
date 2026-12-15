@@ -71,9 +71,9 @@
             </select>
 
             <select id="sortOrder" onchange="sortScripts()" class="bg-gray-900 border border-gray-700 text-sm rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
-                <option value="custom">Sort: Custom Drag Order</option>
+                <option value="clip-desc" selected>Sort: ID Max ➔ 1</option>
                 <option value="clip-asc">Sort: ID 1 ➔ Max</option>
-                <option value="clip-desc">Sort: ID Max ➔ 1</option>
+                <option value="custom">Sort: Custom Drag Order</option>
                 <option value="views-desc">Sort: Highest Views</option>
                 <option value="words-desc">Sort: Longest Word Count</option>
                 <option value="words-asc">Sort: Shortest Word Count</option>
@@ -389,7 +389,7 @@
                         saveToKV();
                     }
                 }
-                renderScripts();
+                sortScripts();
             } catch (err) {
                 console.error("Failed to load scripts from cloud storage:", err);
             }
@@ -937,7 +937,7 @@
 
             scripts.push(newScript);
 
-            renderScripts();
+            sortScripts();
             saveToKV();
             closeAddModal();
         }
@@ -987,7 +987,7 @@
 
             scripts.push(newTopicScript);
 
-            renderScripts();
+            sortScripts();
             saveToKV();
             closeAddTopicModal();
         }
@@ -1044,7 +1044,7 @@
             };
 
             scripts.push(newScript);
-            renderScripts();
+            sortScripts();
             saveToKV();
 
             urlInput.value = '';
@@ -1117,7 +1117,7 @@
                     count++;
                 }
 
-                renderScripts();
+                sortScripts();
                 saveToKV();
 
                 feedback.className = "text-xs text-emerald-400 block";
